@@ -57,3 +57,25 @@ export function drawRegion(c,x,y,w,h){
  }else tiles.delete(key);
  tiles.set(key,tile);c.drawImage(tile,i*side,j*side)}
 }
+
+// Draw nearby roads at the same scale on both axes. Distant goals stay on the rim.
+export function deliveryMap(canvas, car, goal, zone) {
+ const c=canvas.getContext('2d'), w=canvas.width, h=canvas.height, scale=.12;
+ c.fillStyle='#20342d';c.fillRect(0,0,w,h);
+ c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-car.x,-car.y);
+ c.fillStyle='#344342';c.fillRect(0,0,1680,1280);
+ for(const x of avenue)stripe(c,[[x,0],[x,1280]],29,'#b0bdb3');
+ for(const y of cross)stripe(c,[[0,y],[1680,y]],29,'#b0bdb3');
+ for(const road of roads)stripe(c,road.points,37,'#e8cb89');
+ if(zone){const [l,t,r,b]=zone;c.fillStyle='#ffc26155';c.fillRect(l,t,r-l,b-t)}
+ c.restore();
+ if(goal){
+  const dx=(goal[0]-car.x)*scale,dy=(goal[1]-car.y)*scale;
+  const fraction=Math.min(1,(w/2-9)/(Math.abs(dx)||1),(h/2-9)/(Math.abs(dy)||1));
+  c.beginPath();c.arc(w/2+dx*fraction,h/2+dy*fraction,7,0,2*Math.PI);
+  c.fillStyle='#ffab58';c.fill();c.lineWidth=3;c.strokeStyle='#302219';c.stroke();
+ }
+ c.save();c.translate(w/2,h/2);c.rotate(car.a);
+ path(c,[[12,0],[-8,-8],[-4,0],[-8,8],[12,0]]);c.fillStyle='#edff9e';c.fill();
+ c.lineWidth=3;c.strokeStyle='#13241a';c.stroke();c.restore();
+}
