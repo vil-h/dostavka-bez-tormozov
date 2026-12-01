@@ -26,7 +26,7 @@ function install(){
 (async()=>{const {jamGrid}=await import('./traffic-grid.js');const b=await (process.env.QA_BROWSER==='webkit'?webkit:chromium).launch();
  try{const p=await b.newPage({viewport:{width:844,height:390}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route(url,async r=>{const html=process.argv[2]?await(await r.fetch()).text():fs.readFileSync(process.env.QA_HTML||path.join(root,'dist/index.html'),'utf8');
- assert.ok(html.includes('ВЕРСИЯ '+(process.env.QA_VERSION||'1.6.3')));const code=html.replace('const x=axis(r.x,r.vx,vw,bounds[0]),y=axis(r.y,r.vy,vh,bounds[1]);','const eye=window.eye||r,x=cam(eye.x,vw,bounds[0]),y=cam(eye.y,vh,bounds[1]);');
+ assert.ok(html.includes('ВЕРСИЯ '+(process.env.QA_VERSION||'1.7.0')));const code=html.replace('const x=axis(r.x,r.vx,vw,bounds[0]),y=axis(r.y,r.vy,vh,bounds[1]);','const eye=window.eye||r,x=cam(eye.x,vw,bounds[0]),y=cam(eye.y,vh,bounds[1]);');
  const film=code.replace('Math.hypot(c.x-run.x,c.y-run.y)<820','Math.hypot(c.x-(window.eye||run).x,c.y-(window.eye||run).y)<820').replace('Math.abs(c.x-r.x)>vw||Math.abs(c.y-r.y)>vh','Math.abs(c.x-eye.x)>vw||Math.abs(c.y-eye.y)>vh');
  const at=film.lastIndexOf('</script>');await r.fulfill({contentType:'text/html',body:film.slice(0,at)+'\n('+install.toString()+')();\n'+film.slice(at)})});
  await p.clock.install();await p.goto(url);await p.clock.pauseAt(new Date(Date.now()+2000));await p.locator('[data-action=free]').click();

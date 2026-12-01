@@ -1,6 +1,6 @@
 import {bounds,avenue,cross,roadEdge,highway,bends} from './geography.js';
 import {restoreRecords,difficulties} from './challenges.js';
-import {vehicles,stockCar,restoreGarage} from './vehicles.js';
+import {vehicles,stockCar,restoreGarage,adGoals} from './vehicles.js';
 export const streetsX=avenue;
 export const streetsY=cross;
 export const cargo={
@@ -41,7 +41,12 @@ export function loadSave(raw){
  const num=(v,f,a,b)=>Number.isFinite(v)?clamp(v,a,b):f;
  s.money=Math.floor(num(d.money,0,0,1e9));
  if(Object.hasOwn(difficulties,d.difficulty))s.difficulty=d.difficulty;
- restoreGarage(s,d);s.records=restoreRecords(d.records);
+ restoreGarage(s,d);
+ for(const [id,goal] of Object.entries(adGoals)){
+  const count=d.carViews?.[id];
+  if(!s.garage[id]&&Number.isInteger(count)&&count>0)s.carViews[id]=Math.min(goal-1,count);
+ }
+ s.records=restoreRecords(d.records);
  for(const j of jobs){const b=d.best?.[j.id];if(b&&Number.isInteger(b.score)&&Number.isFinite(b.time))s.best[j.id]={score:num(b.score,0,0,100),time:num(b.time,0,0,j.time)}}
  const opt=d.controls||{};
  s.controls.scheme=opt.scheme==='buttons'?'buttons':'wheel';

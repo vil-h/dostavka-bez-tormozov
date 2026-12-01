@@ -54,7 +54,7 @@ function shell(content,foot=''){
 const poster=()=>'<div class="poster"><canvas id="hero" width="620" height="255" aria-label="' + vehicles[state.selected].name + '"></canvas><span class="plate">' + vehicles[state.selected].name + '</span></div>';
 function menu(){
  scene='menu';run=null;competition=null;
- shell('<div class="hero"><div><span class="eyebrow">ВЕРСИЯ 1.6.3 · НА ПРЕДЕЛЕ СЦЕПЛЕНИЯ</span><h1>ДОСТАВКА<br> <em>БЕЗ ТОРМОЗОВ</em></h1><p>За рулём решаешь ты. Исследуй район или возьми заказ по пути.</p></div>'+poster()+'</div><article class="job"><small>СВОБОДНЫЙ ГОРОД</small><h3>Город в твоём распоряжении</h3><p>Езжай куда хочется. Диспетчер предложит работу в дороге.</p>'+button('Свободная езда','free','primary launch')+'</article><div class="menu">'+button('Соревнования','events')+button('Карьера · '+Object.keys(state.best).length+'/'+jobs.length,'orders')+button('Гараж','garage')+button('Настройки','settings')+'</div>','WASD или стрелки · Пробел — ручник · Esc — пауза');
+ shell('<div class="hero"><div><span class="eyebrow">ВЕРСИЯ 1.7.0 · БОЛЬШОЙ СТАРТ</span><h1>ДОСТАВКА<br> <em>БЕЗ ТОРМОЗОВ</em></h1><p>За рулём решаешь ты. Исследуй район или возьми заказ по пути.</p></div>'+poster()+'</div><article class="job"><small>СВОБОДНЫЙ ГОРОД</small><h3>Город в твоём распоряжении</h3><p>Езжай куда хочется. Диспетчер предложит работу в дороге.</p>'+button('Свободная езда','free','primary launch')+'</article><div class="menu">'+button('Соревнования','events')+button('Карьера · '+Object.keys(state.best).length+'/'+jobs.length,'orders')+button('Гараж','garage')+button('Настройки','settings')+'</div>','WASD или стрелки · Пробел — ручник · Esc — пауза');
 }
 function page(name,title,body,foot=''){scene=name;shell('<section class="page"><div class="cardhead"><h2>'+title+'</h2>'+button('В меню','menu')+'</div>'+body+'</section>',foot)}
 function eventPage(body){
@@ -178,7 +178,8 @@ panel.addEventListener('click',async e=>{
   }
   const feedback=document.createElement('span');feedback.role='status';
   feedback.textContent=earned?'Награда получена.':'Просмотр не засчитан. Можно продолжить игру.';
-  panel.querySelector('footer').replaceChildren(feedback);
+  panel.querySelector('.ad-feedback')?.remove();feedback.className='ad-feedback';
+  (panel.querySelector('.bayname')||panel.querySelector('footer')).after(feedback);
   return;
  }
  if(scene==='result'||scene==='contestResult'||(scene==='pause'&&freeBreak&&action==='resume')){
@@ -222,7 +223,7 @@ addEventListener('keydown',e=>{if(platform.blocks.size)return;if(!e.repeat&&scen
 addEventListener('keyup',e=>keys.delete(bindings[e.code]));
 applyControls();bindWheel($('wheel'),wheel,()=>state.controls.sensitivity);
 bindPedals(document.querySelectorAll('[data-key]'),pointers,()=>sound.unlock());
-addEventListener('blur',()=>{if(scene==='drive')pause();sound.suspend();if($('playing'))$('playing').textContent='Остановлено'});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.suspend()}});
+addEventListener('blur',()=>{if(scene==='drive')pause();sound.suspend();if($('playing'))$('playing').textContent='Остановлено'});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.suspend()}platform.block('hidden',document.hidden)});
 function updateHud(){
  $('recover').hidden=true;$('mapCar').hidden=false;
  $('navigator').hidden=!(competition||run?.free||run?.j?.via);$('startLight').hidden=true;$('hud').classList.toggle('racing',!!competition);
@@ -243,13 +244,16 @@ function updateHud(){
   $('terms').textContent=cargo[o.type][0]+' · до '+o.pay+' ₽ · '+o.time+' с после погрузки';
  }
 }
-let w=1,h=1,dpr=1;
+let w=1,h=1,dpr=1,windowW=0,windowH=0;
 const screenBox=document.querySelector('main');
 function resize(){
  const v=window.visualViewport;
  const width=Math.round(v?.width||innerWidth),height=Math.round(v?.height||innerHeight);
  if((w>h)!==(width>height))resetInput();
- w=width;h=height;screenBox.style.width=w+'px';screenBox.style.height=h+'px';
+ windowW=width;windowH=height;
+ const desktop=platform.sdk?.deviceInfo?.type==='desktop'||(!platform.sdk&&!matchMedia('(pointer: coarse)').matches);
+ w=desktop?Math.min(width,2*height):width;h=desktop?Math.min(height,2*width):height;
+ screenBox.style.left=(width-w)/2+'px';screenBox.style.top=(height-h)/2+'px';screenBox.style.width=w+'px';screenBox.style.height=h+'px';
  dpr=Math.min(devicePixelRatio||1,2);world.width=Math.round(w*dpr);world.height=Math.round(h*dpr);draw();
 }
 let arrowObstacles=[],measureAt=-Infinity;
@@ -257,7 +261,7 @@ function arrowPosition(sx,sy) {
  const now=performance.now(),margin=30;
  if(now>=measureAt){
   arrowObstacles=[...document.querySelectorAll('#hud .top,#instruments,#guide,#navigator,#offer,#touch .pedals,#touch .steering,#portraitHint')]
-   .map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height);
+   .map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({left:b.left-(windowW-w)/2,right:b.right-(windowW-w)/2,top:b.top-(windowH-h)/2,bottom:b.bottom-(windowH-h)/2}));
   measureAt=now+150;
  }
  const x=clamp(sx,margin,w-margin),y=clamp(sy,margin,h-margin);
@@ -311,7 +315,7 @@ function draw(){
  if((r.j||gate&&(r.off||r.missed))&&(sx<35||sy<95||sx>w-35||sy>h-95)){const [ax,ay]=arrowPosition(sx,sy);ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(ty-r.y,tx-r.x));ctx.scale(1.85,1.85);ctx.lineJoin='round';ctx.fillStyle='#ddff71';ctx.strokeStyle='#102014';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-9,-9);ctx.lineTo(-5,0);ctx.lineTo(-9,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
  if(flash>0){ctx.fillStyle='rgba(255,99,44,'+flash+')';ctx.fillRect(0,0,w,h)}
 }
-function tick(now){if(platform.blocks.size)return;if(Math.round(window.visualViewport?.width||innerWidth)!==w||Math.round(window.visualViewport?.height||innerHeight)!==h)resize();const elapsed=Math.min((now-last)/1000,.12);last=now;
+function tick(now){if(platform.blocks.size)return;if(Math.round(window.visualViewport?.width||innerWidth)!==windowW||Math.round(window.visualViewport?.height||innerHeight)!==windowH)resize();const elapsed=Math.min((now-last)/1000,.12);last=now;
  if(scene==='drive'){acc+=elapsed;smoothSteering(wheel,elapsed);const input=driveInput(has,wheel,state.controls,true);
  $('knob').style.transform='translateX('+wheel.value*wheel.radius*.8+'px)';
  while(acc>=1/60&&!run.done&&!competition?.done){acc-=1/60;if(competition){contestFrame(input,1/60);continue}const loaded=run.loaded,hp=run.hp;cityTime+=1/60;advanceTraffic(cars,1/60,cityTime,run,Math.random,roam.concat(rural));advanceRoadTraffic(rural,1/60,run,roam.concat(cars));const traffic=cars.concat(rural);moveLegends(roam,1/60,run,traffic);
