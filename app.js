@@ -146,7 +146,7 @@ function settings(confirm=false){page('settings','Настройки','<fieldset
 let cars=[],cityTime=0,shownOffer=null;
 function enterCity(r){receipts=[];freeBreak=false;competition=null;run=r;run.model=state.selected;cars=createTraffic();rural=roadTraffic();roam=createLegends(r);atlas($('mapRoad'),null,null,null,false);cityTime=0;streetTracks=[];marks=[];flash=0;resume();sound.fx('start')}
 function begin(id){if(!jobs[id]||!available(jobs[id]))return;enterCity(start(jobs[id]))}
-function resume(){if(competition&&competition.count===0&&scores[competition.e.id])sound.score?.start(competition.e.id,true);scene='drive';platform.gameplay(!competition?.count);panel.innerHTML='';$('hud').hidden=false;last=performance.now();acc=0;updateHud()}
+function resume(){if(sound.ctx)sound.unlock();if(competition&&competition.count===0&&scores[competition.e.id])sound.score?.start(competition.e.id,true);scene='drive';platform.gameplay(!competition?.count);panel.innerHTML='';$('hud').hidden=false;last=performance.now();acc=0;updateHud()}
 function pause(){if(scene!=='drive')return;scene='pause';shell('<section class="page"><h2>На паузе</h2><p class="desc">'+(competition?.e.name||run.j?.name||'Свободная езда')+'</p><div class="menu">'+button('Продолжить','resume','primary')+button('Карта мира','atlas')+fullButton()+(competition?button('Заново','startEvent:'+competition.e.id):run.free?button(run.j?'Гараж после доставки':parked(run)?'Гараж':'Остановись для гаража','garage','',!parked(run)):button('Заново','go:'+run.j.id))+button('В меню','menu')+'</div>'+bonusButtons()+'</section>','Таймер остановлен.')}
 let receipts=[],freeBreak=false;
 function completeActivity(pay){
@@ -316,7 +316,7 @@ function draw(){
  if(flash>0){ctx.fillStyle='rgba(255,99,44,'+flash+')';ctx.fillRect(0,0,w,h)}
 }
 function tick(now){if(platform.blocks.size)return;if(Math.round(window.visualViewport?.width||innerWidth)!==windowW||Math.round(window.visualViewport?.height||innerHeight)!==windowH)resize();const elapsed=Math.min((now-last)/1000,.12);last=now;
- if(scene==='drive'){acc+=elapsed;smoothSteering(wheel,elapsed);const input=driveInput(has,wheel,state.controls,true);
+ if(scene==='drive'){platform.gameplay(!competition?.count);acc+=elapsed;smoothSteering(wheel,elapsed);const input=driveInput(has,wheel,state.controls,true);
  $('knob').style.transform='translateX('+wheel.value*wheel.radius*.8+'px)';
  while(acc>=1/60&&!run.done&&!competition?.done){acc-=1/60;if(competition){contestFrame(input,1/60);continue}const loaded=run.loaded,hp=run.hp;cityTime+=1/60;advanceTraffic(cars,1/60,cityTime,run,Math.random,roam.concat(rural));advanceRoadTraffic(rural,1/60,run,roam.concat(cars));const traffic=cars.concat(rural);moveLegends(roam,1/60,run,traffic);
  for(const c of roam)if(Math.abs(c.sideSpeed)>14&&Math.abs(c.slip)>.095&&cityTime-(c.lastTrack??-1)>.055&&Math.hypot(c.x-run.x,c.y-run.y)<820){
@@ -324,7 +324,7 @@ function tick(now){if(platform.blocks.size)return;if(Math.round(window.visualVie
  }
  step(run,input,1/60,state.garage[run.model].levels,traffic.concat(roam));dispatch(run,1/60);if(!loaded&&run.loaded)sound.fx('pickup');if(run.hit){sound.fx('hit');flash=.21}if(Math.floor(hp/10)>Math.floor(run.hp/10))sound.fx('damage');
  if(run.drift>18){marks.push({x:run.x,y:run.y});if(marks.length>220)marks.shift()}}
- flash=Math.max(0,flash-elapsed);sound.drive(run.speed/300,input.gas&&!competition?.count,input.brake,Math.max(clamp((run.drift-12)/55,0,1),...roam.map(c=>clamp((Math.abs(c.sideSpeed||0)-14)/45,0,.6)*clamp(1-Math.hypot(c.x-run.x,c.y-run.y)/420,0,1))),vehicles[run.model].tone,!!scores[competition?.e.id]);sound.nearby(roam,run);draw();updateHud();if(competition?.done)endContest();else if(run.done){if(run.free){sound.fx(run.done);completeActivity(run.done==='success'?result(run).pay:0);freeBreak=true;closeDelivery(run,state);save();updateHud()}else finish()}}
+ flash=Math.max(0,flash-elapsed);sound.drive(run.speed/300,input.gas&&!competition?.count,input.brake,Math.max(clamp((run.drift-12)/55,0,1),...roam.map(c=>clamp((Math.abs(c.sideSpeed||0)-14)/45,0,.6)*clamp(1-Math.hypot(c.x-run.x,c.y-run.y)/420,0,1))),vehicles[run.model].tone,!!scores[competition?.e.id]);sound.nearby(roam,run);draw();updateHud();if(competition?.done)endContest();else if(run.done){if(run.free){platform.gameplay(false);sound.fx(run.done);completeActivity(run.done==='success'?result(run).pay:0);freeBreak=true;closeDelivery(run,state);save();updateHud()}else finish()}}
  if(!platform.blocks.size)frame=requestAnimationFrame(tick)}
 window.visualViewport?.addEventListener('resize',resize);addEventListener('resize',resize);resize();
 document.addEventListener('contextmenu',event=>event.preventDefault());

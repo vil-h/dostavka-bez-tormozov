@@ -121,12 +121,12 @@ export function liveMap(c,s){
  const {e,player:p}=s,w=c.canvas.width,h=c.canvas.height;
  const k=.14,tx=w/2-p.x*k,ty=h/2-p.y*k;const screen=(x,y)=>[x*k+tx,y*k+ty];
  c.save();c.fillStyle='#142724';c.fillRect(0,0,w,h);c.translate(tx,ty);c.scale(k,k);
- c.strokeStyle='#324843';c.lineWidth=15;c.beginPath();for(const x of streetsX){c.moveTo(x,0);c.lineTo(x,1280)}for(const y of streetsY){c.moveTo(0,y);c.lineTo(1680,y)}c.stroke();
+ c.strokeStyle='#718581';c.lineWidth=23;c.beginPath();for(const x of streetsX){c.moveTo(x,0);c.lineTo(x,1280)}for(const y of streetsY){c.moveTo(0,y);c.lineTo(1680,y)}c.stroke();
  for(const road of roads){trace(c,road.points);c.stroke()}
- ribbon(c,e,0,e.length,30,'#567975');ribbon(c,e,p.progress,Math.min(e.length,p.progress+380),25,'#9cf7cd');
- const turn=nextTurn(e,p);if(turn){const t=pointAt(e,turn.s);c.fillStyle='#ffc66e';const mx=p.x+Math.max(-(w/2-7)/k,Math.min((w/2-7)/k,t.x-p.x)),my=p.y+Math.max(-(h/2-7)/k,Math.min((h/2-7)/k,t.y-p.y));c.beginPath();c.arc(mx,my,29,0,7);c.fill()}
+ ribbon(c,e,0,e.length,33,'#789490');ribbon(c,e,p.progress,Math.min(e.length,p.progress+380),30,'#9cf7cd');
+ const turn=nextTurn(e,p);if(turn){const t=pointAt(e,turn.s);c.fillStyle='#ffc66e';const mx=p.x+Math.max(-(w/2-7)/k,Math.min((w/2-7)/k,t.x-p.x)),my=p.y+Math.max(-(h/2-7)/k,Math.min((h/2-7)/k,t.y-p.y));c.beginPath();c.arc(mx,my,35,0,7);c.fill()}
  for(const b of s.bots){c.fillStyle=b.name==='Лис'?'#ffc376':b.name==='Рысь'?'#ff807a':'#cab0ff';c.beginPath();c.arc(b.x,b.y,35,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#382a30';c.stroke()}c.restore();
  const end=e.points.at(-1),[fx,fy]=screen(...end),x=Math.max(9,Math.min(w-15,fx)),y=Math.max(14,Math.min(h-5,fy));
  c.fillStyle='#f5efce';c.font='bold 17px system-ui';c.fillText('⚑',x-5,y);
- c.save();c.translate(w/2,h/2);c.rotate(p.a);trace(c,[[11,0],[-8,-7],[-4,0],[-8,7],[11,0]]);c.fillStyle='#fff';c.fill();c.strokeStyle='#21312e';c.lineWidth=1;c.stroke();c.restore()
+ c.save();c.translate(w/2,h/2);c.rotate(p.a);trace(c,[[13,0],[-9,-8],[-4,0],[-9,8],[13,0]]);c.fillStyle='#fff';c.fill();c.strokeStyle='#21312e';c.lineWidth=1;c.stroke();c.restore()
 }

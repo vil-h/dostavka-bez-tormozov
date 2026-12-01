@@ -21,6 +21,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run build:yandex
+      - run: unzip -t release/*-yandex.zip && test "$(unzip -Z1 release/*-yandex.zip)" = index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yandex-release
+          path: release/*-yandex.zip
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
         with:
