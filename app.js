@@ -1,3 +1,4 @@
+import {Platform} from './platform.js';
 import {scores} from './raceMusic.js';
 import {legends,createLegends,moveLegends} from './legends.js';
 import {legendSprite,portrait} from './legendArt.js';
@@ -20,7 +21,7 @@ const $=id=>document.getElementById(id), panel=$('panel'),world=$('world'),ctx=w
 const city=document.createElement('canvas');city.width=1680;city.height=1280;drawCity(city.getContext('2d'));
 const key='dostavka-bez-tormozov.v1';
 let state=fresh(),saveWarning='';
-try{state=loadSave(localStorage.getItem(key))}catch{saveWarning='Хранилище недоступно в этом браузере.'}
+
 const sound=new Sound();sound.levels(state.sfx,state.music);
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{saveWarning='Браузер не сохранил прогресс.'}}
 let rural=[],roam=[];
@@ -28,13 +29,23 @@ let competition=null,eventTab='race';
 let run,scene='menu',last=performance.now(),acc=0,streetTracks=[],marks=[],flash=0;
 const keys=new Set(),pointers=new Map();
 const wheel=createSteering();
+const platform=new Platform(document.body.dataset.platform==='yandex',blocked=>{
+ document.querySelector('main').inert=blocked;
+ last=performance.now();acc=0;resetInput();
+ if(blocked){sound.suspend();cancelAnimationFrame(frame)}
+ else if(started){
+  if(scene==='drive'){sound.unlock();if(competition?.count===0&&scores[competition.e.id])sound.score?.start(competition.e.id,true)}
+  frame=requestAnimationFrame(tick);
+ }
+});
+let frame=0,started=false;
 const has=k=>keys.has(k)||[...pointers.values()].includes(k);
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const number=i=>String(i+1).padStart(2,'0');
 const available=j=>j.id===0||!!state.best[j.id-1];
 const button=(label,action,cls='',disabled=false)=>'<button class="'+cls+'" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
 function shell(content,foot=''){
- $('hud').hidden=true;sound.idle(scene==='pause'||scene==='atlas');resetInput();
+ platform.gameplay(false);$('hud').hidden=true;sound.idle(scene==='pause'||scene==='atlas');resetInput();
 
  panel.innerHTML='<div class="wrap"><header><div class="brand"><i class="logo">≋</i> КУРЬЕРСКАЯ СЛУЖБА</div><strong class="balance">'+state.money+' ₽</strong></header>'+content+'<footer><span>'+foot+'</span><span>'+saveWarning+'</span></footer></div>';
  panel.scrollTop=0;
@@ -71,6 +82,7 @@ function competitionHud(){
 function contestFrame(input,dt){
  const s=competition,d=s.drift,lastCount=Math.ceil(s.count),lastPlace=s.place,oldChain=d.chain,oldMulti=d.mult;
  advanceContest(s,input,dt,state.garage[run.model].levels);
+ if(lastCount>0&&s.count===0)platform.gameplay(true);
  if(lastCount>0&&s.count===0&&scores[s.e.id])sound.score?.start(s.e.id);
  if(lastCount!==Math.ceil(s.count))sound.fx(s.count>0?'count':'go');
  if(s.place!==lastPlace&&s.t>.5){s.notice=s.place<lastPlace?'Обгон':'Обошли';s.noticeUntil=s.t+1.2;if(s.place<lastPlace)sound.fx('pass')}
@@ -133,7 +145,7 @@ function settings(confirm=false){page('settings','Настройки','<fieldset
 let cars=[],cityTime=0,shownOffer=null;
 function enterCity(r){competition=null;run=r;run.model=state.selected;cars=createTraffic();rural=roadTraffic();roam=createLegends(r);atlas($('mapRoad'),null,null,null,false);cityTime=0;streetTracks=[];marks=[];flash=0;resume();sound.fx('start')}
 function begin(id){if(!jobs[id]||!available(jobs[id]))return;enterCity(start(jobs[id]))}
-function resume(){if(competition&&competition.count===0&&scores[competition.e.id])sound.score?.start(competition.e.id,true);scene='drive';panel.innerHTML='';$('hud').hidden=false;last=performance.now();acc=0;updateHud()}
+function resume(){if(competition&&competition.count===0&&scores[competition.e.id])sound.score?.start(competition.e.id,true);scene='drive';platform.gameplay(!competition?.count);panel.innerHTML='';$('hud').hidden=false;last=performance.now();acc=0;updateHud()}
 function pause(){if(scene!=='drive')return;scene='pause';shell('<section class="page"><h2>На паузе</h2><p class="desc">'+(competition?.e.name||run.j?.name||'Свободная езда')+'</p><div class="menu">'+button('Продолжить','resume','primary')+button('Карта мира','atlas')+fullButton()+(competition?button('Заново','startEvent:'+competition.e.id):run.free?button(run.j?'Гараж после доставки':parked(run)?'Гараж':'Остановись для гаража','garage','',!parked(run)):button('Заново','go:'+run.j.id))+button('В меню','menu')+'</div></section>','Таймер остановлен.')}
 function finish(){
  scene='result';const ok=run.done==='success',v=result(run);settle(state,run);save();sound.fx(run.done);
@@ -173,11 +185,11 @@ $('home').onclick=menu;
 function answer(accept){if(scene!=='drive'||!run.offer)return;if(accept)acceptOffer(run);else skipOffer(run);updateHud()}
 $('accept').onclick=()=>answer(true);$('skip').onclick=()=>answer(false);
 const bindings={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'hand'};
-addEventListener('keydown',e=>{if(!e.repeat&&scene==='drive'&&run.offer&&['KeyE','KeyQ'].includes(e.code)){answer(e.code==='KeyE');e.preventDefault();return}if(e.code==='Escape'&&!e.repeat){if(scene==='pause'||scene==='atlas'){sound.unlock();resume()}else pause()}if(scene==='drive'&&bindings[e.code]){e.preventDefault();keys.add(bindings[e.code])}});
+addEventListener('keydown',e=>{if(platform.blocks.size)return;if(!e.repeat&&scene==='drive'&&run.offer&&['KeyE','KeyQ'].includes(e.code)){answer(e.code==='KeyE');e.preventDefault();return}if(e.code==='Escape'&&!e.repeat){if(scene==='pause'||scene==='atlas'){sound.unlock();resume()}else pause()}if(scene==='drive'&&bindings[e.code]){e.preventDefault();keys.add(bindings[e.code])}});
 addEventListener('keyup',e=>keys.delete(bindings[e.code]));
 applyControls();bindWheel($('wheel'),wheel,()=>state.controls.sensitivity);
 bindPedals(document.querySelectorAll('[data-key]'),pointers,()=>sound.unlock());
-addEventListener('blur',()=>{if(scene==='drive')pause();else sound.idle();if($('playing'))$('playing').textContent='Остановлено'});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.suspend()}});
+addEventListener('blur',()=>{if(scene==='drive')pause();sound.suspend();if($('playing'))$('playing').textContent='Остановлено'});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.suspend()}});
 function updateHud(){
  $('recover').hidden=true;$('mapCar').hidden=false;
  $('navigator').hidden=!(competition||run?.free||run?.j?.via);$('startLight').hidden=true;$('hud').classList.toggle('racing',!!competition);
@@ -266,7 +278,7 @@ function draw(){
  if((r.j||gate&&(r.off||r.missed))&&(sx<35||sy<95||sx>w-35||sy>h-95)){const [ax,ay]=arrowPosition(sx,sy);ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(ty-r.y,tx-r.x));ctx.scale(1.85,1.85);ctx.lineJoin='round';ctx.fillStyle='#ddff71';ctx.strokeStyle='#102014';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-9,-9);ctx.lineTo(-5,0);ctx.lineTo(-9,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
  if(flash>0){ctx.fillStyle='rgba(255,99,44,'+flash+')';ctx.fillRect(0,0,w,h)}
 }
-function tick(now){if(Math.round(window.visualViewport?.width||innerWidth)!==w||Math.round(window.visualViewport?.height||innerHeight)!==h)resize();const elapsed=Math.min((now-last)/1000,.12);last=now;
+function tick(now){if(platform.blocks.size)return;if(Math.round(window.visualViewport?.width||innerWidth)!==w||Math.round(window.visualViewport?.height||innerHeight)!==h)resize();const elapsed=Math.min((now-last)/1000,.12);last=now;
  if(scene==='drive'){acc+=elapsed;smoothSteering(wheel,elapsed);const input=driveInput(has,wheel,state.controls,true);
  $('knob').style.transform='translateX('+wheel.value*wheel.radius*.8+'px)';
  while(acc>=1/60&&!run.done&&!competition?.done){acc-=1/60;if(competition){contestFrame(input,1/60);continue}const loaded=run.loaded,hp=run.hp;cityTime+=1/60;advanceTraffic(cars,1/60,cityTime,run,Math.random,roam.concat(rural));advanceRoadTraffic(rural,1/60,run,roam.concat(cars));const traffic=cars.concat(rural);moveLegends(roam,1/60,run,traffic);
@@ -276,5 +288,21 @@ function tick(now){if(Math.round(window.visualViewport?.width||innerWidth)!==w||
  step(run,input,1/60,state.garage[run.model].levels,traffic.concat(roam));dispatch(run,1/60);if(!loaded&&run.loaded)sound.fx('pickup');if(run.hit){sound.fx('hit');flash=.21}if(Math.floor(hp/10)>Math.floor(run.hp/10))sound.fx('damage');
  if(run.drift>18){marks.push({x:run.x,y:run.y});if(marks.length>220)marks.shift()}}
  flash=Math.max(0,flash-elapsed);sound.drive(run.speed/300,input.gas&&!competition?.count,input.brake,Math.max(clamp((run.drift-12)/55,0,1),...roam.map(c=>clamp((Math.abs(c.sideSpeed||0)-14)/45,0,.6)*clamp(1-Math.hypot(c.x-run.x,c.y-run.y)/420,0,1))),vehicles[run.model].tone,!!scores[competition?.e.id]);sound.nearby(roam,run);draw();updateHud();if(competition?.done)endContest();else if(run.done){if(run.free){sound.fx(run.done);closeDelivery(run,state);save();updateHud()}else finish()}}
- requestAnimationFrame(tick)}
-window.visualViewport?.addEventListener('resize',resize);addEventListener('resize',resize);resize();menu();requestAnimationFrame(tick);
+ if(!platform.blocks.size)frame=requestAnimationFrame(tick)}
+window.visualViewport?.addEventListener('resize',resize);addEventListener('resize',resize);resize();
+document.addEventListener('contextmenu',event=>event.preventDefault());
+async function boot(){
+ let timer;
+ try{
+  if(platform.yandex)panel.textContent='Подключаем Яндекс Игры…';
+  await Promise.race([platform.init(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Тайм-аут SDK')),15000)})]);
+  try{state=loadSave(localStorage.getItem(key))}catch{saveWarning='Хранилище недоступно в этом браузере.'}
+  document.documentElement.lang=platform.language;
+  sound.levels(state.sfx,state.music);applyControls();menu();platform.ready();
+  started=true;if(!platform.blocks.size)frame=requestAnimationFrame(tick);
+ }catch{
+  scene='error';panel.innerHTML='<div class="wrap"><h2>Не удалось подключить Яндекс Игры</h2><p>Проверьте соединение и попробуйте ещё раз.</p><button id="retrySDK">Повторить</button></div>';
+  $('retrySDK').onclick=()=>location.reload();
+ }finally{clearTimeout(timer)}
+}
+boot();
