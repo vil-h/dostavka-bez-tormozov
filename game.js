@@ -28,7 +28,7 @@ export const parts={engine:'Двигатель',brakes:'Тормоза',suspensi
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function fresh(){
  const state={
-  schema:5,difficulty:'normal',records:{},selected:'van',garage:{van:stockCar('van')},money:0,best:{},sfx:.65,music:.32,
+  schema:6,carViews:{},difficulty:'normal',records:{},selected:'van',garage:{van:stockCar('van')},money:0,best:{},sfx:.65,music:.32,
   controls:{scheme:'wheel',sensitivity:1,size:1,opacity:.85,swap:false,auto:false}
  };
  // Compatibility for callers that read the original van's levels.
@@ -113,4 +113,11 @@ export function settle(s,r){
  if(r.done!=='success'||r.paid)return;r.paid=true;const v=result(r);s.money+=v.pay;
  if(r.free)return;
  const old=s.best[r.j.id];if(!old||v.score>old.score||v.score===old.score&&v.time<old.time)s.best[r.j.id]={score:v.score,time:v.time}
+}
+
+// The receipt belongs to one displayed result; the base payout is already settled.
+export function bonusReceipt(pay){return {pay,claimed:false}}
+export function claimBonus(state,receipt){
+ if(!receipt||receipt.claimed||!Number.isSafeInteger(receipt.pay)||receipt.pay<=0)return false;
+ receipt.claimed=true;state.money+=receipt.pay;return true;
 }

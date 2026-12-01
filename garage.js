@@ -1,4 +1,4 @@
-import {vehicles,stockCar,specs,paints,rims,decals} from './vehicles.js';
+import {vehicles,adGoals,stockCar,specs,paints,rims,decals} from './vehicles.js';
 import {parts,cost} from './game.js';
 
 const action=(label,name,disabled=false,cls='')=>'<button class="'+cls+'" data-action="'+name+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
@@ -21,10 +21,12 @@ function choices(look,owned){
  '<fieldset class="trim"><legend>'+label+'</legend>'+Object.entries(list).map(([value,name])=>
  '<button data-action="trim:'+key+':'+value+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(look[key]===value)+'" '+(owned?'':'disabled')+' '+(key==='color'?'class="swatch" style="--paint:'+value+'"':'')+'>'+(key==='color'?'':name)+'</button>').join('')+'</fieldset>').join('');
 }
-export function garageView(state,id,tab,returnToRide){
+export function garageView(state,id,tab,returnToRide,ads=false){
  const model=vehicles[id],owned=Object.hasOwn(state.garage,id),selected=id===state.selected,car=state.garage[id]||stockCar(id);
+ const count=state.carViews?.[id]||0,goal=adGoals[id];
+ const reward=ads&&!owned?'<div class="ad-option">'+action('Посмотреть рекламу · '+count+' из '+goal,'watchCar:'+id)+'<small>До открытия осталось '+(goal-count)+'</small></div>':'';
  const tabs={stats:'Характеристики',upgrade:'Улучшения',look:'Внешний вид'};
  const tabsHtml=Object.entries(tabs).map(([k,n])=>action(n,'tab:'+k,false,tab===k?'active':'')).join('');
  const content=tab==='stats'?dashboard(specs(id,car.levels))+'<p>'+model.tip+'</p>':tab==='upgrade'?upgrades(id,car,state.money,owned):choices(car.look,owned);
- return '<section class="showroom"><div class="bayhead"><h2>Свой гараж</h2>'+action(returnToRide?'К поездке':'В меню',returnToRide?'resume':'menu')+'</div><nav class="models" aria-label="Автомобили">'+Object.entries(vehicles).map(([k,v])=>action(v.name,'model:'+k,false,id===k?'active':'')).join('')+'</nav><div class="baygrid"><div><div class="bayart"><canvas id="displayCar" width="640" height="264" aria-label="'+model.name+'"></canvas></div><div class="bayname"><div><small>'+model.body+'</small><h3>'+model.name+'</h3></div>'+action(owned?(selected?'Выбрано':'Выбрать'):'Купить · '+model.price+' ₽',owned?'select':'purchase',selected||(!owned&&state.money<model.price),'primary')+'</div><small class="price">'+(owned?(model.price?'Цена '+model.price+' ₽':'Стартовый автомобиль'):'Не хватает '+Math.max(0,model.price-state.money)+' ₽').replace('Не хватает 0 ₽','Доступен к покупке')+'</small></div><div class="baycontrols"><nav class="baytabs">'+tabsHtml+'</nav>'+content+'</div></div></section>';
+ return '<section class="showroom"><div class="bayhead"><h2>Свой гараж</h2>'+action(returnToRide?'К поездке':'В меню',returnToRide?'resume':'menu')+'</div><nav class="models" aria-label="Автомобили">'+Object.entries(vehicles).map(([k,v])=>action(v.name,'model:'+k,false,id===k?'active':'')).join('')+'</nav><div class="baygrid"><div><div class="bayart"><canvas id="displayCar" width="640" height="264" aria-label="'+model.name+'"></canvas></div><div class="bayname"><div><small>'+model.body+'</small><h3>'+model.name+'</h3></div>'+action(owned?(selected?'Выбрано':'Выбрать'):'Купить · '+model.price+' ₽',owned?'select':'purchase',selected||(!owned&&state.money<model.price),'primary')+'</div><small class="price">'+(owned?(model.price?'Цена '+model.price+' ₽':'Стартовый автомобиль'):'Не хватает '+Math.max(0,model.price-state.money)+' ₽').replace('Не хватает 0 ₽','Доступен к покупке')+'</small>'+reward+'</div><div class="baycontrols"><nav class="baytabs">'+tabsHtml+'</nav>'+content+'</div></div></section>';
 }

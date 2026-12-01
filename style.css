@@ -61,3 +61,5 @@ html,body,main {overscroll-behavior:none;-webkit-user-select:none;user-select:no
 #panel {overscroll-behavior:contain;touch-action:pan-y}
 #navigator {background:#20342d;border:2px solid #c3cbb3}
 @media (max-width:520px) and (orientation:portrait){.bayhead,.cardhead{flex-wrap:wrap}.models,.baytabs{flex-wrap:wrap}}
+.ad-option {display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.75rem 0}
+.ad-option small {color:#dae8c7}

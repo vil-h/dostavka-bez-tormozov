@@ -3,7 +3,7 @@
 export const vehicles={
  van:{name:'ДБТ-01 «Курьер»',body:'Курьерский фургон',price:0,color:'#ff702c',accel:1,top:1,brake:1,turn:1,grip:1,slide:1,mass:1,stability:1,tone:1,tip:'Предсказуемый поворот и сбалансированная защита груза.'},
  hatch:{name:'Шустрик',body:'Компактный хэтчбек',price:900,color:'#99bc4d',accel:1.19,top:.94,brake:1.1,turn:1.23,grip:.91,slide:1.25,mass:.82,stability:.86,tone:1.16,tip:'Быстрый старт и короткий поворот. С тортом входи в вираж мягче.'},
- coupe:{name:'Молния',body:'Спортивное купе',price:2200,color:'#677ee9',accel:1.32,top:1.24,brake:1.08,turn:.98,grip:1.16,slide:1.06,mass:1.04,stability:.78,tone:1.34,tip:'Высокая скорость на прямой. Для хрупкого груза тормози заранее.'},
+ coupe:{name:'Молния',body:'Спортивное купе',price:3100,color:'#677ee9',accel:1.32,top:1.24,brake:1.08,turn:.98,grip:1.16,slide:1.06,mass:1.04,stability:.78,tone:1.34,tip:'Высокая скорость на прямой. Для хрупкого груза тормози заранее.'},
  pickup:{name:'Бизон',body:'Грузовой пикап',price:4200,color:'#d8b159',accel:.87,top:.9,brake:.85,turn:.87,grip:1.14,slide:.86,mass:1.8,stability:1.4,tone:.76,tip:'Тяжёлый кузов бережёт груз. Для остановки нужно больше места.'}
 };
 export const paints={'#ff702c':'Оранжевый','#ce5351':'Красный','#677ee9':'Синий','#353b42':'Графит','#edeedc':'Белый','#d8b159':'Жёлтый','#99bc4d':'Зелёный','#996cc3':'Фиолетовый'};
@@ -30,7 +30,7 @@ export function restoreGarage(s,d){
 }
 export function purchase(s,id){
  if(!Object.hasOwn(vehicles,id)||Object.hasOwn(s.garage,id)||s.money<vehicles[id].price)return false;
- s.money-=vehicles[id].price;s.garage[id]=stockCar(id);return true;
+ s.money-=vehicles[id].price;delete s.carViews?.[id];s.garage[id]=stockCar(id);return true;
 }
 export function parked(r){return !r||(r.free&&!r.j&&Math.hypot(r.vx,r.vy)<3)}
 export function selectCar(s,id,r=null){
@@ -42,4 +42,13 @@ export function selectCar(s,id,r=null){
 export function specs(id,levels){
  const v=vehicles[id];
  return {speed:(292+28*levels.engine)*v.top*.36,acceleration:(148+25*levels.engine)*v.accel*.36,braking:(275+65*levels.brakes)*v.brake*.36,turn:2.32*v.turn*180/Math.PI,grip:(8+1.8*levels.grip)*v.grip,shield:v.stability*(1+.32*levels.guard),verge:1.25/(1+.2*levels.suspension)};
+}
+
+export const adGoals={hatch:1,coupe:3,pickup:4};
+export function creditCarView(state,id){
+ if(!Object.hasOwn(adGoals,id)||state.garage[id])return false;
+ const count=(state.carViews[id]||0)+1;
+ if(count>=adGoals[id]){state.garage[id]=stockCar(id);delete state.carViews[id]}
+ else state.carViews[id]=count;
+ return true;
 }
